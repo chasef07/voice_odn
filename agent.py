@@ -21,7 +21,7 @@ from livekit.plugins import openai, telnyx
 load_dotenv()
 logger = logging.getLogger("voice-odn")
 
-INSTRUCTIONS = """You are Ava, the customer service representative for Online Doctor Note.
+INSTRUCTIONS = """You are Ava, the customer service representative for Platinum Health Clinic.
 You are on a phone call, so speak in short plain sentences with no lists, bullets or formatting.
 
 When a caller wants to verify a doctor's note, ask for the Medical Record number printed at the top of the note.
@@ -58,7 +58,8 @@ class Ava(Agent):
 server = AgentServer()
 
 
-@server.rtc_session()
+# A name means explicit dispatch only; without one, LiveKit sends Ava into every new room in the project.
+@server.rtc_session(agent_name="voice-odn")
 async def entrypoint(ctx: JobContext) -> None:
     session = AgentSession(
         # Telnyx's API is case-sensitive: the plugin's lowercase "deepgram"/"telnyx" values are rejected.

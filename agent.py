@@ -1,0 +1,82 @@
+"""Ava, the Online Doctor Note voice agent. STT, LLM and TTS all run on Telnyx inference."""
+
+import logging
+import os
+
+import aiohttp
+from dotenv import load_dotenv
+from livekit.agents import (
+    Agent,
+    AgentServer,
+    AgentSession,
+    JobContext,
+    RunContext,
+    ToolError,
+    cli,
+    function_tool,
+    inference,
+)
+from livekit.plugins import openai, telnyx
+
+load_dotenv()
+logger = logging.getLogger("voice-odn")
+
+INSTRUCTIONS = """You are Ava, the customer service representative for Online Doctor Note.
+You are on a phone call, so speak in short plain sentences with no lists, bullets or formatting.
+
+When a caller wants to verify a doctor's note, ask for the Medical Record number printed at the top of the note.
+Read it back one character at a time and wait for the caller to confirm before you call verify_note.
+If the note is verified, say so and read the details the tool returned. If it is not, say you could not verify that note and ask them to check the number.
+Never share anything about a note that the tool did not return."""
+
+
+class Ava(Agent):
+    def __init__(self) -> None:
+        super().__init__(instructions=INSTRUCTIONS)
+
+    @function_tool
+    async def verify_note(self, context: RunContext, code: str) -> dict:
+        """Look up a doctor's note by the Medical Record number printed on it.
+
+        Args:
+            code: The Medical Record number the caller confirmed, as letters and digits only, e.g. FAT5YHAB.
+        """
+        url = f"{os.environ['ODN_API_URL']}/api/voice/verify-note"
+        headers = {"Authorization": f"Bearer {os.environ['VOICE_AGENT_SECRET']}"}
+        try:
+            async with aiohttp.ClientSession() as http:
+                async with http.post(url, json={"code": code}, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    if resp.status != 200:
+                        logger.error("verify-note returned %s: %s", resp.status, await resp.text())
+                        raise ToolError("The verification system is unavailable right now.")
+                    return await resp.json()
+        except aiohttp.ClientError as e:
+            logger.error("verify-note request failed: %s", e)
+            raise ToolError("The verification system is unavailable right now.") from e
+
+
+server = AgentServer()
+
+
+@server.rtc_session()
+async def entrypoint(ctx: JobContext) -> None:
+    session = AgentSession(
+        # Telnyx's API is case-sensitive: the plugin's lowercase "deepgram"/"telnyx" values are rejected.
+        stt=telnyx.STT(transcription_engine="Deepgram"),  # type: ignore[arg-type]
+        # GLM thinks by default (~4 s to first token); "none" brings it under 1 s.
+        llm=openai.LLM.with_telnyx(model="zai-org/GLM-5.3-Flash", reasoning_effort="none"),
+        tts=telnyx.TTS(voice="Minimax.speech-2.8-turbo.English_CalmWoman"),
+        # VAD is LiveKit's built-in default (inference.VAD, Silero), which the turn detector requires.
+        turn_handling={
+            # Audio end-of-turn model on LiveKit Inference; needs LIVEKIT_API_KEY/SECRET.
+            "turn_detection": inference.TurnDetector(version="v1"),
+            # Learns how long this caller pauses mid-thought instead of a fixed wait.
+            "endpointing": {"mode": "dynamic"},
+        },
+    )
+    await session.start(room=ctx.room, agent=Ava())
+    await session.generate_reply(instructions="Greet the caller and ask how you can help.")
+
+
+if __name__ == "__main__":
+    cli.run_app(server)

@@ -1,0 +1,11 @@
+[project]
+name = "voice-odn"
+version = "0.1.0"
+description = "Ava, the Online Doctor Note voice agent (LiveKit + Telnyx inference)"
+requires-python = ">=3.12"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "livekit-agents[openai]~=1.9",
+    "livekit-plugins-telnyx~=1.9",
+    "python-dotenv>=1.2.4",
+]

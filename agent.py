@@ -16,7 +16,10 @@ from livekit.agents import (
     function_tool,
     inference,
 )
-from livekit.plugins import openai, telnyx
+from livekit.plugins import openai
+
+from telnyx_pcm_tts import TelnyxPcmTTS
+from telnyx_stt import TelnyxSTT
 
 load_dotenv()
 logger = logging.getLogger("voice-odn")
@@ -62,11 +65,12 @@ server = AgentServer()
 @server.rtc_session(agent_name="voice-odn")
 async def entrypoint(ctx: JobContext) -> None:
     session = AgentSession(
-        # Telnyx's API is case-sensitive: the plugin's lowercase "deepgram"/"telnyx" values are rejected.
-        stt=telnyx.STT(transcription_engine="Deepgram"),  # type: ignore[arg-type]
+        # Fish Audio transcribe-stream-2 on Telnyx, fed raw 16 kHz PCM (it rejects the WAV the plugin sends).
+        stt=TelnyxSTT(engine="FishAudio", model="fish/transcribe-stream-2"),
         # GLM thinks by default (~4 s to first token); "none" brings it under 1 s.
         llm=openai.LLM.with_telnyx(model="zai-org/GLM-5.3-Flash", reasoning_effort="none"),
-        tts=telnyx.TTS(voice="Minimax.speech-2.8-turbo.English_CalmWoman"),
+        # Fish Audio s3-pro, voice "Aria", as raw 24 kHz PCM (the stock plugin only decodes MP3).
+        tts=TelnyxPcmTTS(voice="FishAudio.s3-pro.933563129e564b19a115bedd57b7406a"),
         # VAD is LiveKit's built-in default (inference.VAD, Silero), which the turn detector requires.
         turn_handling={
             # Audio end-of-turn model on LiveKit Inference; needs LIVEKIT_API_KEY/SECRET.

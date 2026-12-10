@@ -1,7 +1,7 @@
 # voice_odn
 
 Ava, the Online Doctor Note voice agent. LiveKit Agents 1.9 with all inference on Telnyx:
-Deepgram STT, GLM-5.3-Flash LLM, MiniMax TTS. Turn detection uses LiveKit's
+Fish Audio STT (transcribe-stream-2), GLM-5.3-Flash LLM, Fish Audio TTS (s3-pro). Turn detection uses LiveKit's
 TurnDetector v1 on LiveKit Inference (needs the LiveKit Cloud keys in `.env`).
 
 ## Run

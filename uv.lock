@@ -984,20 +984,6 @@ wheels = [
 ]
 
 [[package]]
-name = "livekit-plugins-telnyx"
-version = "1.9.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "aiohttp" },
-    { name = "livekit-agents" },
-    { name = "livekit-api" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/cb/7a/d741b1b7ab5ece5a46514ad1437a03477d30aeddbcaafb986a59ed61ef79/livekit_plugins_telnyx-1.9.1.tar.gz", hash = "sha256:6805780ef52b61dacf28f92d19a365fd75b5095b1fd3f17ad77dddb5a962e682", size = 7427, upload-time = "2026-12-02T23:17:07.269Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/1e/1e984bb5e62f87981c4f7d4aa6f0b591b0e5693ed53702bde582fce163f7/livekit_plugins_telnyx-1.9.1-py3-none-any.whl", hash = "sha256:4b58a979aa45ba5b4c3cc3614d3baecfec0df3f16b4a7bb729463f03aadb1bae", size = 8481, upload-time = "2026-12-02T23:17:06.393Z" },
-]
-
-[[package]]
 name = "livekit-protocol"
 version = "2.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2008,7 +1994,6 @@ source = { virtual = "." }
 dependencies = [
     { name = "aiohttp" },
     { name = "livekit-agents", extra = ["openai"] },
-    { name = "livekit-plugins-telnyx" },
     { name = "python-dotenv" },
 ]
 
@@ -2016,7 +2001,6 @@ dependencies = [
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.14.5" },
     { name = "livekit-agents", extras = ["openai"], specifier = "~=1.9" },
-    { name = "livekit-plugins-telnyx", specifier = "~=1.9" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 

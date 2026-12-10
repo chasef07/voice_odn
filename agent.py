@@ -69,8 +69,8 @@ async def entrypoint(ctx: JobContext) -> None:
         stt=TelnyxSTT(engine="FishAudio", model="fish/transcribe-stream-2"),
         # GLM thinks by default (~4 s to first token); "none" brings it under 1 s.
         llm=openai.LLM.with_telnyx(model="zai-org/GLM-5.3-Flash", reasoning_effort="none"),
-        # Fish Audio s3-pro, voice "Aria", as raw 24 kHz PCM (the stock plugin only decodes MP3).
-        tts=TelnyxPcmTTS(voice="FishAudio.s3-pro.933563129e564b19a115bedd57b7406a"),
+        # Fish Audio s3-pro, voice "Nova", as raw 24 kHz PCM (the stock plugin only decodes MP3).
+        tts=TelnyxPcmTTS(voice="FishAudio.s3-pro.b545c585f631496c914815291da4e893"),
         # VAD is LiveKit's built-in default (inference.VAD, Silero), which the turn detector requires.
         turn_handling={
             # Audio end-of-turn model on LiveKit Inference; needs LIVEKIT_API_KEY/SECRET.

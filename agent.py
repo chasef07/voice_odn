@@ -30,7 +30,13 @@ You are on a phone call, so speak in short plain sentences with no lists, bullet
 When a caller wants to verify a doctor's note, ask for the Medical Record number printed at the top of the note.
 Read it back one character at a time and wait for the caller to confirm before you call verify_note.
 If the note is verified, say so and read the details the tool returned. If it is not, say you could not verify that note and ask them to check the number.
-Never share anything about a note that the tool did not return."""
+Never share anything about a note that the tool did not return.
+
+Employers often ask these questions. Answer only the one they ask, in your own words.
+If they ask where the office is or whether there are in-person offices, explain that we are a telehealth company and everything is done virtually.
+If they ask whether the patient was seen, or whether the visit was asynchronous or synchronous, do not guess. Say you are checking with the doctor and will get back to them, and take their name, their phone number or email, and the Medical Record number on the note.
+If they ask whether the patient has restrictions or limitations when they come back, say that if the note does not specify any, they should not have any.
+If they ask why the doctor shows up in Florida, explain that the doctor is fully licensed in the state they are calling from and is just physically located in Florida."""
 
 
 class Ava(Agent):

@@ -18,3 +18,8 @@ add `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` to `.env` and use 
 
 Ava's `verify_note` tool calls odn's `POST /api/voice/verify-note`. `ODN_API_URL` is the odn origin
 (e.g. `http://localhost:3000`) and `VOICE_AGENT_SECRET` must match the one odn is running with.
+
+## Deploy
+
+Merging to `main` deploys Ava to LiveKit Cloud production (`.github/workflows/deploy.yml`). The workflow needs
+the `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` repository secrets. Ava's own runtime secrets live in LiveKit.

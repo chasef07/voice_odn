@@ -1,5 +1,6 @@
 """Ava, the Online Doctor Note voice agent. STT, LLM and TTS all run on Telnyx inference."""
 
+import asyncio
 import logging
 import os
 
@@ -12,10 +13,12 @@ from livekit.agents import (
     JobContext,
     RunContext,
     ToolError,
+    UserStateChangedEvent,
     cli,
     function_tool,
     inference,
 )
+from livekit.agents.beta.tools import EndCallTool
 from livekit.plugins import openai
 
 from telnyx_pcm_tts import TelnyxPcmTTS
@@ -41,7 +44,8 @@ If they ask why the doctor shows up in Florida, explain that the doctor is fully
 
 class Ava(Agent):
     def __init__(self) -> None:
-        super().__init__(instructions=INSTRUCTIONS)
+        # Says goodbye, then deletes the room so the SIP caller is hung up.
+        super().__init__(instructions=INSTRUCTIONS, tools=EndCallTool().tools)
 
     @function_tool
     async def verify_note(self, context: RunContext, code: str) -> dict:
@@ -85,6 +89,26 @@ async def entrypoint(ctx: JobContext) -> None:
             "endpointing": {"mode": "dynamic"},
         },
     )
+
+    # After user_away_timeout (15 s default) of silence from both sides, check in twice, then hang up.
+    idle_task: asyncio.Task[None] | None = None
+
+    async def hang_up_if_still_away() -> None:
+        for _ in range(2):
+            await session.generate_reply(instructions="The caller has gone quiet. Briefly ask if they are still there.")
+            await asyncio.sleep(10)
+        logger.info("caller stayed silent, ending the call")
+        await ctx.delete_room()
+
+    @session.on("user_state_changed")
+    def on_user_state_changed(ev: UserStateChangedEvent) -> None:
+        nonlocal idle_task
+        if idle_task:
+            idle_task.cancel()
+            idle_task = None
+        if ev.new_state == "away":
+            idle_task = asyncio.create_task(hang_up_if_still_away())
+
     await session.start(room=ctx.room, agent=Ava())
     await session.generate_reply(instructions="Greet the caller and ask how you can help.")
 

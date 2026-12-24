@@ -21,6 +21,7 @@ from livekit.agents import (
 from livekit.agents.beta.tools import EndCallTool
 from livekit.plugins import openai
 
+from call_log import caller_phone, send_call_to_portal
 from telnyx_pcm_tts import TelnyxPcmTTS
 from telnyx_stt import TelnyxSTT
 
@@ -129,9 +130,10 @@ server = AgentServer()
 
 
 # A name means explicit dispatch only; without one, LiveKit sends Ava into every new room in the project.
-@server.rtc_session(agent_name="voice-odn")
+@server.rtc_session(agent_name="voice-odn", on_session_end=send_call_to_portal)
 async def entrypoint(ctx: JobContext) -> None:
     session = AgentSession(
+        userdata={},
         # Fish Audio transcribe-stream-2 on Telnyx, fed raw 16 kHz PCM (it rejects the WAV the plugin sends).
         stt=TelnyxSTT(engine="FishAudio", model="fish/transcribe-stream-2"),
         # GLM thinks by default (~4 s to first token); "none" brings it under 1 s.
@@ -173,6 +175,7 @@ async def entrypoint(ctx: JobContext) -> None:
             idle_task.cancel()
 
     await session.start(room=ctx.room, agent=Ava())
+    session.userdata["caller_phone"] = caller_phone(ctx)
     await session.say(GREETING)
 
 

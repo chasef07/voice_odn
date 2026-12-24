@@ -124,7 +124,8 @@ class _ReplyStream(tts.SynthesizeStream):
                 await ws.send_str(json.dumps({"text": " "}))
                 async for sentence in sentences:
                     self._mark_started()
-                    await ws.send_str(json.dumps({"text": f"{sentence.token} "}))
+                    # Without flush, Telnyx holds a sentence until the next one arrives.
+                    await ws.send_str(json.dumps({"text": f"{sentence.token} ", "flush": True}))
                 await ws.send_str(json.dumps({"text": ""}))
             except aiohttp.ClientError:
                 return  # Telnyx closed the connection; the loop below reports it.

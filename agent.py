@@ -1,5 +1,6 @@
 """Ava, the Online Doctor Note voice agent. STT, LLM and TTS all run on Telnyx inference."""
 
+import asyncio
 import logging
 import os
 
@@ -12,10 +13,12 @@ from livekit.agents import (
     JobContext,
     RunContext,
     ToolError,
+    UserStateChangedEvent,
     cli,
     function_tool,
     inference,
 )
+from livekit.agents.beta.tools import EndCallTool
 from livekit.plugins import openai
 
 from telnyx_pcm_tts import TelnyxPcmTTS
@@ -98,7 +101,8 @@ GREETING = (
 
 class Ava(Agent):
     def __init__(self) -> None:
-        super().__init__(instructions=INSTRUCTIONS)
+        # Says goodbye, then deletes the room so the SIP caller is hung up.
+        super().__init__(instructions=INSTRUCTIONS, tools=EndCallTool().tools)
 
     @function_tool
     async def verify_note(self, context: RunContext, code: str) -> dict:
@@ -142,6 +146,32 @@ async def entrypoint(ctx: JobContext) -> None:
             "endpointing": {"mode": "dynamic"},
         },
     )
+
+    # After user_away_timeout (15 s default) of silence from both sides, check in twice, then hang up. The
+    # waits are long enough for a caller to go and find their note.
+    idle_task: asyncio.Task[None] | None = None
+
+    async def hang_up_if_still_away() -> None:
+        for _ in range(2):
+            await session.generate_reply(instructions="The caller has gone quiet. Briefly ask if they are still there, and tell them to take their time if they are looking for their note.")
+            await asyncio.sleep(30)
+        logger.info("caller stayed silent, ending the call")
+        await ctx.delete_room()
+
+    @session.on("user_state_changed")
+    def on_user_state_changed(ev: UserStateChangedEvent) -> None:
+        nonlocal idle_task
+        if idle_task:
+            idle_task.cancel()
+            idle_task = None
+        if ev.new_state == "away":
+            idle_task = asyncio.create_task(hang_up_if_still_away())
+
+    @session.on("close")
+    def on_close(_ev: object) -> None:
+        if idle_task and idle_task is not asyncio.current_task():
+            idle_task.cancel()
+
     await session.start(room=ctx.room, agent=Ava())
     await session.say(GREETING)
 

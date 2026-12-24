@@ -19,6 +19,10 @@ add `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` to `.env` and use 
 Ava's `verify_note` tool calls odn's `POST /api/voice/verify-note`. `ODN_API_URL` is the odn origin
 (e.g. `http://localhost:3000`) and `VOICE_AGENT_SECRET` must match the one odn is running with.
 
+Her `take_message` tool calls odn's `POST /api/voice/messages` with the same token and the JSON body
+`{ name, contact, message, medicalRecordNumber }` (`medicalRecordNumber` may be null). Any status other than 200 means
+the message was not delivered, and Ava asks the caller to email instead.
+
 ## Deploy
 
 Merging to `main` deploys Ava to LiveKit Cloud production (`.github/workflows/deploy.yml`). The workflow needs

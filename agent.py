@@ -59,16 +59,13 @@ Do not argue or keep asking. Offer to help with anything else.
 IF A PATIENT CALLS
 If the caller is a patient, or wants a new note, a change to a note, a refund, an order update or medical advice, tell them patient service is handled by email.
 Ask them to email us from the address they used for their order, with their full name and what they need.
-Do not take their details unless they ask to speak to someone. Do not look up their order, give medical advice, or promise an outcome or response time.
+Do not take their details, look up their order, give medical advice, or promise an outcome or response time.
 If they push for help by phone, say once more that email is the way to get service, then offer to repeat the address.
 If you cannot tell whether they are a patient or an employer, ask: "Are you calling about your own note, or verifying one for someone else?"
 
 IF THEY WANT TO SPEAK TO SOMEONE
-Say: "I'll take down a note and pass it to the doctor."
-Ask one at a time for their name, the best phone number or email, and what the message is about. If it concerns a doctor's note, also ask for the medical record number, but take the message without it if they do not have it.
-Read the message and contact details back and wait for them to confirm, then call take_message.
-Only after take_message succeeds, say the message has been passed along. If it fails, say so and ask them to email us.
-Do not promise that the doctor will call back or when. Do not say a person is available now.
+Say you cannot transfer the call, and ask them to email us with their name, contact details and what they need.
+Do not offer to take a message or pass anything to the doctor.
 
 EMERGENCIES
 If anyone describes a medical emergency, tell them to hang up and call 911.
@@ -89,7 +86,7 @@ Issue date is after the dates off, for example issued December 24 for December 2
 EMAIL
 The address is hello@platinumhealthclinic.com. Say "hello at platinum health clinic dot com", and spell it out if asked.
 Use it for every caller and for anything you cannot answer.
-Never promise a callback or a response time."""
+Never promise a callback or a response time, or say you are checking with the doctor."""
 
 # Spoken word for word, so every caller hears that Ava is an AI.
 GREETING = (
@@ -97,22 +94,6 @@ GREETING = (
     "I can help you with customer service issues for the practice. "
     "Please let me know how I can help you."
 )
-
-
-async def _post_to_odn(path: str, payload: dict, unavailable: str) -> dict:
-    """POST to odn's voice API. Any failure becomes a ToolError, so Ava tells the caller instead of guessing."""
-    url = f"{os.environ['ODN_API_URL']}{path}"
-    headers = {"Authorization": f"Bearer {os.environ['VOICE_AGENT_SECRET']}"}
-    try:
-        async with aiohttp.ClientSession() as http:
-            async with http.post(url, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status != 200:
-                    logger.error("%s returned %s: %s", path, resp.status, await resp.text())
-                    raise ToolError(unavailable)
-                return await resp.json()
-    except (aiohttp.ClientError, TimeoutError) as e:
-        logger.error("%s request failed: %r", path, e)
-        raise ToolError(unavailable) from e
 
 
 class Ava(Agent):
@@ -126,28 +107,18 @@ class Ava(Agent):
         Args:
             code: The Medical Record number the caller confirmed, as letters and digits only, e.g. FAT5YHAB.
         """
-        return await _post_to_odn(
-            "/api/voice/verify-note", {"code": code}, "The verification system is unavailable right now."
-        )
-
-    @function_tool
-    async def take_message(
-        self, context: RunContext, name: str, contact: str, message: str, medical_record_number: str | None = None
-    ) -> str:
-        """Pass a caller's message to the doctor. Call it once, after the caller confirms the details you read back.
-
-        Args:
-            name: The caller's name.
-            contact: The phone number or email address the caller gave.
-            message: What the caller wants the doctor to know, in one to three sentences.
-            medical_record_number: The number on the note the message is about, if the caller gave one.
-        """
-        await _post_to_odn(
-            "/api/voice/messages",
-            {"name": name, "contact": contact, "message": message, "medicalRecordNumber": medical_record_number},
-            "The message was not delivered.",
-        )
-        return "The message was delivered."
+        url = f"{os.environ['ODN_API_URL']}/api/voice/verify-note"
+        headers = {"Authorization": f"Bearer {os.environ['VOICE_AGENT_SECRET']}"}
+        try:
+            async with aiohttp.ClientSession() as http:
+                async with http.post(url, json={"code": code}, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    if resp.status != 200:
+                        logger.error("verify-note returned %s: %s", resp.status, await resp.text())
+                        raise ToolError("The verification system is unavailable right now.")
+                    return await resp.json()
+        except (aiohttp.ClientError, TimeoutError) as e:
+            logger.error("verify-note request failed: %r", e)
+            raise ToolError("The verification system is unavailable right now.") from e
 
 
 server = AgentServer()

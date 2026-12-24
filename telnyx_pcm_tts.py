@@ -44,10 +44,13 @@ class TelnyxPcmTTS(tts.TTS):
         params = {"voice": self.voice, "audio_format": "pcm", "sample_rate": str(self.sample_rate)}
         headers = {"Authorization": f"Bearer {os.environ['TELNYX_API_KEY']}"}
         session = utils.http_context.http_session()
-        return await asyncio.wait_for(
+        ws = await asyncio.wait_for(
             session.ws_connect(URL, params=params, headers=headers, timeout=aiohttp.ClientWSTimeout(ws_close=1)),
             timeout,
         )
+        # Telnyx requires this first message, once per connection.
+        await ws.send_str(json.dumps({"text": " "}))
+        return ws
 
     async def _close(self, ws: aiohttp.ClientWebSocketResponse) -> None:
         await ws.close()
@@ -98,8 +101,8 @@ class _PcmChunkedStream(tts.ChunkedStream):
         reused = engine.pool.last_connection_reused
         heard = done = False
         try:
-            for text in (" ", self._input_text, ""):
-                await ws.send_str(json.dumps({"text": text}))
+            # flush speaks the sentence now. An empty text would too, but it also closes the connection.
+            await ws.send_str(json.dumps({"text": self._input_text, "flush": True}))
             while not done:
                 limit = self._conn_options.timeout
                 if reused and not heard:
@@ -113,7 +116,8 @@ class _PcmChunkedStream(tts.ChunkedStream):
                 if data.get("audio"):
                     heard = True
                     output_emitter.push(base64.b64decode(data["audio"]))
-                done = bool(data.get("isFinal"))
+                # On a reused connection, a final before any audio belongs to the previous sentence.
+                done = bool(data.get("isFinal")) and (heard or not reused)
         except (aiohttp.ClientError, TimeoutError):
             if reused and not heard:
                 return False

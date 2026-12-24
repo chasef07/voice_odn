@@ -90,13 +90,14 @@ async def entrypoint(ctx: JobContext) -> None:
         },
     )
 
-    # After user_away_timeout (15 s default) of silence from both sides, check in twice, then hang up.
+    # After user_away_timeout (15 s default) of silence from both sides, check in twice, then hang up. The
+    # waits are long enough for a caller to go and find their note.
     idle_task: asyncio.Task[None] | None = None
 
     async def hang_up_if_still_away() -> None:
         for _ in range(2):
             await session.generate_reply(instructions="The caller has gone quiet. Briefly ask if they are still there, and tell them to take their time if they are looking for their note.")
-            await asyncio.sleep(10)
+            await asyncio.sleep(30)
         logger.info("caller stayed silent, ending the call")
         await ctx.delete_room()
 

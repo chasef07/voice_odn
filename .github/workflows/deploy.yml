@@ -20,16 +20,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.13.14'
+          version: '0.14.0'
       - name: Check that the agent loads
         run: uv run --locked python -c "import agent; agent.Ava()"
       - name: Install pinned LiveKit CLI
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSLO https://github.com/livekit/livekit-cli/releases/download/v3.0.0/lk_3.0.0_linux_amd64.tar.gz
-          curl -fsSLO https://github.com/livekit/livekit-cli/releases/download/v3.0.0/checksums.txt
-          grep ' lk_3.0.0_linux_amd64.tar.gz$' checksums.txt | sha256sum --check --strict
-          tar -xzf lk_3.0.0_linux_amd64.tar.gz lk
+          curl -fsSLO https://github.com/livekit/livekit-cli/releases/download/v3.0.2/lk_3.0.2_linux_amd64.tar.gz
+          curl -fsSLO https://github.com/livekit/livekit-cli/releases/download/v3.0.2/checksums.txt
+          grep ' lk_3.0.2_linux_amd64.tar.gz$' checksums.txt | sha256sum --check --strict
+          tar -xzf lk_3.0.2_linux_amd64.tar.gz lk
           sudo install lk /usr/local/bin/lk
       # livekit.toml picks the agent. Its runtime secrets stay in LiveKit's secret store.
       - name: Deploy to LiveKit Cloud production
